@@ -97,6 +97,7 @@
       <label>Manda questo link a chi ti ha sfidato: se accetta, l'obbligo parte con il tuo orario</label>
       <input id="propostaLink" type="text" readonly>
       <div class="azioni">
+        <button class="secondario verde" id="waProposta">Manda su WhatsApp</button>
         <button class="secondario" id="copiaProposta">Copia il link</button>
       </div>
     </div>
@@ -110,6 +111,7 @@
       <label>Orario concordato! Manda questo link: quando lo apre e accetta, l'obbligo parte</label>
       <input id="concordatoLink" type="text" readonly>
       <div class="azioni">
+        <button class="secondario verde" id="waConcordato">Manda su WhatsApp</button>
         <button class="secondario" id="copiaConcordato">Copia il link</button>
       </div>
     </div>
@@ -172,6 +174,7 @@
       <label>Manda questo link a chi deve arrivare in orario (WhatsApp, SMS...)</label>
       <input id="sfidaLink" type="text" readonly>
       <div class="azioni">
+        <button class="secondario verde" id="waSfida">Manda su WhatsApp</button>
         <button class="secondario" id="copiaSfida">Copia il link</button>
       </div>
       <p class="nota">Chi lo apre può accettare o proporti un altro orario: niente avvisi senza il suo ok. Quando è d'accordo, l'app parte sul suo telefono.</p>
@@ -429,6 +432,35 @@ $('creaSfida').addEventListener('click', () => {
   $('sfidaLink').value = link;
   $('sfidaLinkBox').style.display = 'block';
   $('copiaSfida').textContent = 'Copia il link';
+});
+
+function mandaSuWhatsApp(testo) {
+  window.open('https://wa.me/?text=' + encodeURIComponent(testo), '_blank');
+}
+
+$('waSfida').addEventListener('click', () => {
+  if (!piano) return;
+  const da = $('mittente').value.trim() || 'Qualcuno che ti vuole puntuale';
+  const luogo = $('luogoSfida').value.trim() || piano.luogo;
+  const testo = '\u23F0 ' + da + ' ti obbliga ad arrivare in orario: "' + piano.titolo + '", entro ' +
+    fmtData(piano.arrivo) + '.' + (luogo ? ' Luogo di ritrovo: ' + luogo + '.' : '') +
+    ' Accetta o proponi un altro orario qui: ' + $('sfidaLink').value;
+  mandaSuWhatsApp(testo);
+});
+
+$('waProposta').addEventListener('click', () => {
+  if (!sfidaInSospeso) return;
+  const nuova = new Date($('proponiOra').value);
+  const testo = 'Per "' + sfidaInSospeso.titolo + '" propongo ' + fmtData(nuova) + ' invece di ' +
+    fmtData(sfidaInSospeso.arrivo) + '. Se ti va bene, conferma qui: ' + $('propostaLink').value;
+  mandaSuWhatsApp(testo);
+});
+
+$('waConcordato').addEventListener('click', () => {
+  if (!propostaInSospeso) return;
+  const testo = 'Accordo trovato per "' + (propostaInSospeso.t || 'Impegno') + '": ' +
+    fmtData(new Date(propostaInSospeso.a)) + '. Conferma e attiva gli avvisi: ' + $('concordatoLink').value;
+  mandaSuWhatsApp(testo);
 });
 
 $('copiaSfida').addEventListener('click', () => copia($('sfidaLink').value, $('copiaSfida')));
