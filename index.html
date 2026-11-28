@@ -473,6 +473,15 @@ function controllaHash() {
   }
 }
 
+window.addEventListener('hashchange', () => {
+  $('accetta').style.display = 'none';
+  $('propostaRicevuta').style.display = 'none';
+  sfidaInSospeso = null;
+  propostaInSospeso = null;
+  controllaHash();
+  window.scrollTo(0, 0);
+});
+
 controllaHash();
 disegnaEventi();
 
