@@ -53,6 +53,8 @@
   <div class="carta risultato" id="accetta" style="display:none">
     <h3 id="accettaTitolo"></h3>
     <p id="accettaTesto" style="font-size:14px;color:#475569;margin-top:6px"></p>
+    <p id="accettaLuogo" style="display:none;font-size:14px;font-weight:600;margin-top:8px"></p>
+    <a id="accettaMaps" href="#" target="_blank" rel="noopener" style="display:none;font-size:13px;color:var(--blu)">Apri il luogo di ritrovo in Maps</a>
     <div class="due" style="margin-top:12px">
       <div>
         <div class="ora" id="accSveglia">--:--</div>
@@ -142,6 +144,8 @@
     <h3>Obbliga qualcuno a essere puntuale</h3>
     <label for="mittente">Il tuo nome (chi manda l'obbligo)</label>
     <input id="mittente" type="text" placeholder="Es. Marco">
+    <label for="luogoSfida">Luogo di ritrovo</label>
+    <input id="luogoSfida" type="text" placeholder="Es. Davanti all'ingresso del cinema">
     <button class="principale" id="creaSfida">Crea il link dell'obbligo</button>
     <div id="sfidaLinkBox" style="display:none">
       <label>Manda questo link a chi deve arrivare in orario (WhatsApp, SMS...)</label>
@@ -289,6 +293,7 @@ function costruisciPiano(titolo, luogo, arrivo, viaggio, prep, buffer, da) {
 }
 
 function mostraPiano(p) {
+  if (!$('luogoSfida').value && p.luogo) $('luogoSfida').value = p.luogo;
   $('oraSveglia').textContent = fmt(p.sveglia);
   $('oraUscita').textContent = fmt(p.uscita);
   $('risultato').style.display = 'block';
@@ -397,7 +402,8 @@ $('salva').addEventListener('click', async () => {
 $('creaSfida').addEventListener('click', () => {
   if (!piano) return;
   const da = $('mittente').value.trim() || 'Qualcuno che ti vuole puntuale';
-  const dati = {t: piano.titolo, l: piano.luogo, a: piano.arrivo.toISOString(), v: piano.viaggio, p: piano.prep, b: piano.buffer, da: da};
+  const luogo = $('luogoSfida').value.trim() || piano.luogo;
+  const dati = {t: piano.titolo, l: luogo, a: piano.arrivo.toISOString(), v: piano.viaggio, p: piano.prep, b: piano.buffer, da: da};
   const link = location.origin + location.pathname + '#sfida=' + b64encode(JSON.stringify(dati));
   $('sfidaLink').value = link;
   $('sfidaLinkBox').style.display = 'block';
@@ -413,7 +419,16 @@ let sfidaInSospeso = null;
 function apriSfida(d) {
   sfidaInSospeso = costruisciPiano(d.t || 'Impegno', d.l || '', new Date(d.a), d.v || 0, d.p || 0, d.b || 0, d.da || 'Qualcuno');
   $('accettaTitolo').textContent = sfidaInSospeso.da + ' ti obbliga ad arrivare in orario';
-  $('accettaTesto').textContent = sfidaInSospeso.titolo + (sfidaInSospeso.luogo ? ' (' + sfidaInSospeso.luogo + ')' : '') + ': devi essere lì entro ' + fmtData(sfidaInSospeso.arrivo) + '.';
+  $('accettaTesto').textContent = sfidaInSospeso.titolo + ': devi essere lì entro ' + fmtData(sfidaInSospeso.arrivo) + '.';
+  if (sfidaInSospeso.luogo) {
+    $('accettaLuogo').textContent = 'Luogo di ritrovo: ' + sfidaInSospeso.luogo;
+    $('accettaLuogo').style.display = 'block';
+    $('accettaMaps').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(sfidaInSospeso.luogo);
+    $('accettaMaps').style.display = 'inline-block';
+  } else {
+    $('accettaLuogo').style.display = 'none';
+    $('accettaMaps').style.display = 'none';
+  }
   $('accSveglia').textContent = fmt(sfidaInSospeso.sveglia);
   $('accUscita').textContent = fmt(sfidaInSospeso.uscita);
   $('accetta').style.display = 'block';
@@ -452,7 +467,7 @@ let propostaInSospeso = null;
 function apriProposta(d) {
   propostaInSospeso = d;
   $('propostaTitolo').textContent = 'Proposta di nuovo orario';
-  $('propostaTesto').textContent = 'Per "' + (d.t || 'Impegno') + '" ti propongono ' + fmtData(new Date(d.a)) + ' invece di ' + fmtData(new Date(d.old)) + '.';
+  $('propostaTesto').textContent = 'Per "' + (d.t || 'Impegno') + '"' + (d.l ? ' (ritrovo: ' + d.l + ')' : '') + ' ti propongono ' + fmtData(new Date(d.a)) + ' invece di ' + fmtData(new Date(d.old)) + '.';
   $('propostaRicevuta').style.display = 'block';
 }
 
