@@ -55,6 +55,27 @@
     <p id="accettaTesto" style="font-size:14px;color:#475569;margin-top:6px"></p>
     <p id="accettaLuogo" style="display:none;font-size:14px;font-weight:600;margin-top:8px"></p>
     <a id="accettaMaps" href="#" target="_blank" rel="noopener" style="display:none;font-size:13px;color:var(--blu)">Apri il luogo di ritrovo in Maps</a>
+    <div style="text-align:left;margin-top:14px">
+      <label for="mezzo">Come ci arrivi?</label>
+      <select id="mezzo">
+        <option value="driving">Auto</option>
+        <option value="transit">Mezzi pubblici</option>
+        <option value="bicycling">Bici</option>
+        <option value="walking">A piedi</option>
+      </select>
+      <div class="riga">
+        <div>
+          <label for="accViaggio">Viaggio (min)</label>
+          <input id="accViaggio" type="number" min="0">
+        </div>
+        <div>
+          <label for="accPrep">Preparazione (min)</label>
+          <input id="accPrep" type="number" min="0">
+        </div>
+      </div>
+      <a id="stimaMaps" href="#" target="_blank" rel="noopener" style="font-size:13px;color:var(--blu)">Stima il tempo di viaggio in Maps (usa la tua posizione solo sul tuo telefono)</a>
+      <button class="secondario" id="ricalcola" style="width:100%;margin-top:8px">Ricalcola sveglia e uscita con i miei tempi</button>
+    </div>
     <div class="due" style="margin-top:12px">
       <div>
         <div class="ora" id="accSveglia">--:--</div>
@@ -431,8 +452,32 @@ function apriSfida(d) {
   }
   $('accSveglia').textContent = fmt(sfidaInSospeso.sveglia);
   $('accUscita').textContent = fmt(sfidaInSospeso.uscita);
+  $('accViaggio').value = sfidaInSospeso.viaggio;
+  $('accPrep').value = sfidaInSospeso.prep;
+  aggiornaStimaMaps();
   $('accetta').style.display = 'block';
 }
+
+function aggiornaStimaMaps() {
+  if (!sfidaInSospeso || !sfidaInSospeso.luogo) {
+    $('stimaMaps').style.display = 'none';
+    return;
+  }
+  $('stimaMaps').style.display = 'inline-block';
+  $('stimaMaps').href = 'https://www.google.com/maps/dir/?api=1&destination=' +
+    encodeURIComponent(sfidaInSospeso.luogo) + '&travelmode=' + $('mezzo').value;
+}
+
+$('mezzo').addEventListener('change', aggiornaStimaMaps);
+
+$('ricalcola').addEventListener('click', () => {
+  if (!sfidaInSospeso) return;
+  const v = parseInt($('accViaggio').value) || 0;
+  const p = parseInt($('accPrep').value) || 0;
+  sfidaInSospeso = costruisciPiano(sfidaInSospeso.titolo, sfidaInSospeso.luogo, sfidaInSospeso.arrivo, v, p, sfidaInSospeso.buffer, sfidaInSospeso.da);
+  $('accSveglia').textContent = fmt(sfidaInSospeso.sveglia);
+  $('accUscita').textContent = fmt(sfidaInSospeso.uscita);
+});
 
 $('accettoBtn').addEventListener('click', async () => {
   if (!sfidaInSospeso) return;
