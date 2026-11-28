@@ -186,7 +186,8 @@
     <div id="eventi"></div>
   </div>
 
-  <p class="nota">MaiTardi è gratuita e i tuoi dati restano sul tuo telefono: non c'è nessun server. Gli avvisi sonori funzionano con l'app aperta o installata; per essere sicuro al 100% usa anche "Aggiungi al calendario", così suona la sveglia del telefono.</p>
+  <p class="nota">MaiTardi è gratuita e non c'è nessun server: i tuoi impegni restano sul tuo telefono. Il link dell'obbligo invece contiene volutamente i dettagli dell'evento (impegno, luogo di ritrovo e orari), così chi lo riceve li vede subito: mandalo solo a chi vuoi che li legga.</p>
+  <p class="nota">Gli avvisi sono best effort: funzionano con l'app aperta e attiva e non sono una sveglia garantita. Per gli impegni importanti imposta anche la sveglia normale del telefono all'orario che ti mostriamo. "Aggiungi al calendario" è un'opzione in più, non una garanzia.</p>
 </main>
 
 <div id="avviso">
@@ -436,7 +437,7 @@ $('salva').addEventListener('click', async () => {
   salvaEvento(piano);
   programmaAvvisi(piano);
   disegnaEventi();
-  alert("Salvato! Avvisi attivi. Lascia l'app aperta o installala: ti avviso alla sveglia, 15 minuti prima dell'uscita e all'ora di uscita, e insisto se sei in ritardo.");
+  alert("Salvato! Gli avvisi funzionano con l'app aperta: ti avviso alla sveglia, 15 minuti prima dell'uscita e all'ora di uscita, e insisto se sei in ritardo. Non sono una sveglia garantita: per sicurezza imposta anche la sveglia del telefono.");
 });
 
 /* --- Obbligo tra persone --- */
@@ -542,7 +543,7 @@ $('accettoBtn').addEventListener('click', async () => {
   $('accetta').style.display = 'none';
   history.replaceState(null, '', location.pathname);
   $('lista').scrollIntoView();
-  alert('Obbligo accettato! Avvisi attivi: ' + sfidaInSospeso.da + ' conta su di te.');
+  alert('Obbligo accettato: ' + sfidaInSospeso.da + ' conta su di te! Gli avvisi funzionano con l\'app aperta. Per sicurezza imposta anche la sveglia del telefono all\'orario mostrato.');
 });
 
 $('rifiutaBtn').addEventListener('click', () => {
