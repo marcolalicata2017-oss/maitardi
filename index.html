@@ -247,8 +247,20 @@ function bip(volte) {
   } catch (e) {}
 }
 
+function notificheDisponibili() {
+  return typeof Notification !== 'undefined';
+}
+
+async function chiediPermessoNotifiche() {
+  if (notificheDisponibili() && Notification.permission === 'default') {
+    try { await Notification.requestPermission(); } catch (e) {}
+  }
+}
+
 function notifica(titolo, corpo) {
-  if (Notification.permission === 'granted') new Notification(titolo, {body: corpo});
+  if (notificheDisponibili() && Notification.permission === 'granted') {
+    try { new Notification(titolo, {body: corpo}); } catch (e) {}
+  }
 }
 
 function mostraAvviso(titolo, testo, bipN) {
@@ -420,7 +432,7 @@ function disegnaEventi() {
 
 $('salva').addEventListener('click', async () => {
   if (!piano) return;
-  if (Notification.permission === 'default') await Notification.requestPermission();
+  await chiediPermessoNotifiche();
   salvaEvento(piano);
   programmaAvvisi(piano);
   disegnaEventi();
@@ -441,7 +453,9 @@ $('creaSfida').addEventListener('click', () => {
 });
 
 function mandaSuWhatsApp(testo) {
-  window.open('https://wa.me/?text=' + encodeURIComponent(testo), '_blank');
+  const url = 'https://wa.me/?text=' + encodeURIComponent(testo);
+  const win = window.open(url, '_blank');
+  if (!win) location.href = url;
 }
 
 $('waSfida').addEventListener('click', () => {
@@ -519,7 +533,7 @@ $('ricalcola').addEventListener('click', () => {
 
 $('accettoBtn').addEventListener('click', async () => {
   if (!sfidaInSospeso) return;
-  if (Notification.permission === 'default') await Notification.requestPermission();
+  await chiediPermessoNotifiche();
   salvaEvento(sfidaInSospeso);
   piano = sfidaInSospeso;
   mostraPiano(piano);
@@ -527,6 +541,7 @@ $('accettoBtn').addEventListener('click', async () => {
   disegnaEventi();
   $('accetta').style.display = 'none';
   history.replaceState(null, '', location.pathname);
+  $('lista').scrollIntoView();
   alert('Obbligo accettato! Avvisi attivi: ' + sfidaInSospeso.da + ' conta su di te.');
 });
 
