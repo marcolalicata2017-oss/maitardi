@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d4ed8">
+<title>MaiTardi - l'app per i ritardatari</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root { --blu:#1d4ed8; --blu-scuro:#1e3a8a; --sfondo:#f1f5f9; --carta:#ffffff; --testo:#0f172a; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--sfondo); color:var(--testo); min-height:100vh; }
+  header { background:var(--blu); color:#fff; padding:20px 16px; text-align:center; }
+  header h1 { font-size:26px; }
+  header p { font-size:14px; opacity:.9; margin-top:4px; }
+  main { max-width:520px; margin:0 auto; padding:16px; }
+  .carta { background:var(--carta); border-radius:14px; padding:18px; box-shadow:0 1px 4px rgba(15,23,42,.12); margin-bottom:16px; }
+  label { display:block; font-size:13px; font-weight:600; margin:12px 0 4px; }
+  input, select { width:100%; padding:11px; border:1px solid #cbd5e1; border-radius:9px; font-size:16px; background:#fff; }
+  .riga { display:flex; gap:10px; }
+  .riga > div { flex:1; }
+  button { cursor:pointer; border:none; border-radius:10px; font-size:16px; font-weight:700; }
+  .principale { width:100%; background:var(--blu); color:#fff; padding:14px; margin-top:16px; }
+  .secondario { background:#e2e8f0; color:var(--testo); padding:10px 14px; font-size:14px; }
+  .risultato { text-align:center; }
+  .risultato .ora { font-size:40px; font-weight:800; color:var(--blu); }
+  .risultato .etichetta { font-size:13px; color:#64748b; margin-top:2px; }
+  .due { display:flex; gap:10px; }
+  .due > div { flex:1; background:#eff6ff; border-radius:10px; padding:12px; }
+  .conto { font-size:15px; font-weight:700; margin-top:12px; color:var(--blu-scuro); }
+  .azioni { display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
+  .evento { border-left:4px solid var(--blu); padding:10px 12px; margin-top:10px; background:#f8fafc; border-radius:8px; }
+  .evento h3 { font-size:15px; }
+  .evento p { font-size:13px; color:#475569; margin-top:2px; }
+  .evento button { margin-top:8px; margin-right:8px; }
+  .elimina { background:#fee2e2; color:#b91c1c; }
+  .nota { font-size:12px; color:#64748b; margin-top:10px; line-height:1.5; }
+  #avviso { display:none; position:fixed; inset:0; background:rgba(15,23,42,.94); color:#fff; z-index:50; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; }
+  #avviso.attivo { display:flex; }
+  #avviso h2 { font-size:34px; margin-bottom:10px; }
+  #avviso p { font-size:18px; opacity:.9; }
+  #avviso button { margin-top:26px; background:#fff; color:var(--testo); padding:14px 28px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>&#9200; MaiTardi</h1>
+  <p>L'app per i ritardatari: parti dall'orario di arrivo, ti dice quando svegliarti e quando uscire.</p>
+</header>
+<main>
+  <div class="carta">
+    <label for="titolo">Impegno</label>
+    <input id="titolo" type="text" placeholder="Es. Lavoro, dentista, cena da Luca">
+    <label for="arrivo">Devi essere lì entro</label>
+    <input id="arrivo" type="datetime-local">
+    <label for="luogo">Dove</label>
+    <input id="luogo" type="text" placeholder="Indirizzo o nome del posto">
+    <div class="riga">
+      <div>
+        <label for="viaggio">Viaggio (min)</label>
+        <input id="viaggio" type="number" min="0" value="30">
+      </div>
+      <div>
+        <label for="prep">Preparazione (min)</label>
+        <input id="prep" type="number" min="0" value="45">
+      </div>
+    </div>
+    <div class="riga">
+      <div>
+        <label for="buffer">Margine ritardatario (min)</label>
+        <input id="buffer" type="number" min="0" value="15">
+      </div>
+    </div>
+    <button class="principale" id="calcola">Calcola i miei orari</button>
+    <p class="nota">Il margine è il tuo ritardo medio, quello che accumuli senza accorgertene. Se non sai quant'è, lascia 15: ci pensiamo noi a ricordartelo.</p>
+  </div>
+
+  <div class="carta risultato" id="risultato" style="display:none">
+    <div class="due">
+      <div>
+        <div class="ora" id="oraSveglia">--:--</div>
+        <div class="etichetta">Sveglia</div>
+      </div>
+      <div>
+        <div class="ora" id="oraUscita">--:--</div>
+        <div class="etichetta">Esci di casa</div>
+      </div>
+    </div>
+    <div class="conto" id="conto"></div>
+    <div class="azioni">
+      <button class="secondario" id="salva">Salva e attiva avvisi</button>
+      <button class="secondario" id="ics">Aggiungi al calendario</button>
+    </div>
+  </div>
+
+  <div class="carta" id="lista" style="display:none">
+    <label>I tuoi impegni</label>
+    <div id="eventi"></div>
+  </div>
+
+  <p class="nota">MaiTardi è gratuita e i tuoi dati restano sul tuo telefono. Gli avvisi sonori funzionano con l'app aperta o installata in primo piano; per essere sicuro al 100% usa anche "Aggiungi al calendario", così suona la sveglia del telefono.</p>
+</main>
+
+<div id="avviso">
+  <h2 id="avvisoTitolo">Esci ORA</h2>
+  <p id="avvisoTesto"></p>
+  <button id="avvisoOk">Ok, sto uscendo</button>
+</div>
+
+<script>
+const fmt = d => d.toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit'});
+const $ = id => document.getElementById(id);
+let piano = null;
+let timer = null;
+let audioCtx = null;
+
+function bip(volte) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    for (let i = 0; i < volte; i++) {
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.connect(g); g.connect(audioCtx.destination);
+      o.frequency.value = 880;
+      const t = audioCtx.currentTime + i * 0.35;
+      g.gain.setValueAtTime(0.3, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+      o.start(t); o.stop(t + 0.3);
+    }
+  } catch (e) {}
+}
+
+function notifica(titolo, corpo) {
+  if (Notification.permission === 'granted') new Notification(titolo, {body: corpo});
+}
+
+function mostraAvviso(titolo, testo, bipN) {
+  $('avvisoTitolo').textContent = titolo;
+  $('avvisoTesto').textContent = testo;
+  $('avviso').classList.add('attivo');
+  bip(bipN);
+  notifica(titolo, testo);
+}
+
+$('avvisoOk').addEventListener('click', () => {
+  $('avviso').classList.remove('attivo');
+  if (audioCtx) audioCtx.suspend();
+});
+
+function programmaAvvisi(p) {
+  if (timer) clearInterval(timer);
+  const passi = [
+    {at: p.sveglia, livello: 0, titolo: 'Sveglia!', testo: 'È ora di alzarti per ' + p.titolo + '. Niente snooze.'},
+    {at: new Date(p.uscita.getTime() - 15*60000), livello: 1, titolo: 'Tra 15 minuti esci', testo: 'Dovresti essere quasi pronto per ' + p.titolo + '.'},
+    {at: p.uscita, livello: 2, titolo: 'ESCI ORA', testo: 'Se esci adesso arrivi in orario a ' + p.titolo + '.'},
+  ];
+  let ripetizioni = 0;
+  timer = setInterval(() => {
+    const adesso = new Date();
+    for (const s of passi) {
+      if (!s.fatto && adesso >= s.at) {
+        s.fatto = true;
+        mostraAvviso(s.titolo, s.testo, s.livello + 1);
+      }
+    }
+    if (passi[2].fatto) {
+      ripetizioni++;
+      if (ripetizioni % 24 === 1) { // ogni ~2 minuti dopo l'ora di uscita
+        mostraAvviso('SEI IN RITARDO', 'Sono passati altri 2 minuti. Chiudi tutto e vai: ' + p.titolo + '.', 4);
+      }
+    }
+    aggiornaConto(p);
+  }, 5000);
+}
+
+function aggiornaConto(p) {
+  const ms = p.uscita - new Date();
+  if (ms > 0) {
+    const m = Math.floor(ms / 60000);
+    $('conto').textContent = 'Esci tra ' + Math.floor(m/60) + ' h e ' + (m%60) + ' min';
+  } else {
+    $('conto').textContent = 'Dovevi uscire ' + Math.floor(-ms/60000) + ' minuti fa. Vai!';
+  }
+}
+
+$('calcola').addEventListener('click', () => {
+  const arrivo = new Date($('arrivo').value);
+  if (isNaN(arrivo)) { alert('Inserisci data e ora di arrivo.'); return; }
+  const viaggio = parseInt($('viaggio').value) || 0;
+  const prep = parseInt($('prep').value) || 0;
+  const buffer = parseInt($('buffer').value) || 0;
+  const uscita = new Date(arrivo.getTime() - (viaggio + buffer) * 60000);
+  const sveglia = new Date(uscita.getTime() - prep * 60000);
+  piano = {
+    titolo: $('titolo').value.trim() || 'Impegno',
+    luogo: $('luogo').value.trim(),
+    arrivo, uscita, sveglia
+  };
+  $('oraSveglia').textContent = fmt(sveglia);
+  $('oraUscita').textContent = fmt(uscita);
+  $('risultato').style.display = 'block';
+  aggiornaConto(piano);
+});
+
+function dataICS(d) {
+  return d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+}
+
+$('ics').addEventListener('click', () => {
+  if (!piano) return;
+  const righe = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MaiTardi//IT','BEGIN:VEVENT',
+    'UID:' + Date.now() + '@maitardi',
+    'DTSTAMP:' + dataICS(new Date()),
+    'DTSTART:' + dataICS(piano.sveglia),
+    'DTEND:' + dataICS(piano.arrivo),
+    'SUMMARY:' + piano.titolo + ' (sveglia ' + fmt(piano.sveglia) + ', esci ' + fmt(piano.uscita) + ')',
+    piano.luogo ? 'LOCATION:' + piano.luogo : '',
+    'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:Sveglia','END:VALARM',
+    'END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\r\n');
+  const blob = new Blob([righe], {type:'text/calendar'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'maitardi.ics';
+  a.click();
+});
+
+function caricaEventi() {
+  try { return JSON.parse(localStorage.getItem('maitardi_eventi')) || []; } catch (e) { return []; }
+}
+
+function disegnaEventi() {
+  const eventi = caricaEventi().filter(e => new Date(e.arrivo) > new Date());
+  const box = $('eventi');
+  box.innerHTML = '';
+  $('lista').style.display = eventi.length ? 'block' : 'none';
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d4ed8">
+<title>MaiTardi - l'app per i ritardatari</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root { --blu:#1d4ed8; --blu-scuro:#1e3a8a; --sfondo:#f1f5f9; --carta:#ffffff; --testo:#0f172a; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--sfondo); color:var(--testo); min-height:100vh; }
+  header { background:var(--blu); color:#fff; padding:20px 16px; text-align:center; }
+  header h1 { font-size:26px; }
+  header p { font-size:14px; opacity:.9; margin-top:4px; }
+  main { max-width:520px; margin:0 auto; padding:16px; }
+  .carta { background:var(--carta); border-radius:14px; padding:18px; box-shadow:0 1px 4px rgba(15,23,42,.12); margin-bottom:16px; }
+  label { display:block; font-size:13px; font-weight:600; margin:12px 0 4px; }
+  input, select { width:100%; padding:11px; border:1px solid #cbd5e1; border-radius:9px; font-size:16px; background:#fff; }
+  .riga { display:flex; gap:10px; }
+  .riga > div { flex:1; }
+  button { cursor:pointer; border:none; border-radius:10px; font-size:16px; font-weight:700; }
+  .principale { width:100%; background:var(--blu); color:#fff; padding:14px; margin-top:16px; }
+  .secondario { background:#e2e8f0; color:var(--testo); padding:10px 14px; font-size:14px; }
+  .risultato { text-align:center; }
+  .risultato .ora { font-size:40px; font-weight:800; color:var(--blu); }
+  .risultato .etichetta { font-size:13px; color:#64748b; margin-top:2px; }
+  .due { display:flex; gap:10px; }
+  .due > div { flex:1; background:#eff6ff; border-radius:10px; padding:12px; }
+  .conto { font-size:15px; font-weight:700; margin-top:12px; color:var(--blu-scuro); }
+  .azioni { display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
+  .evento { border-left:4px solid var(--blu); padding:10px 12px; margin-top:10px; background:#f8fafc; border-radius:8px; }
+  .evento h3 { font-size:15px; }
+  .evento p { font-size:13px; color:#475569; margin-top:2px; }
+  .evento button { margin-top:8px; margin-right:8px; }
+  .elimina { background:#fee2e2; color:#b91c1c; }
+  .nota { font-size:12px; color:#64748b; margin-top:10px; line-height:1.5; }
+  #avviso { display:none; position:fixed; inset:0; background:rgba(15,23,42,.94); color:#fff; z-index:50; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; }
+  #avviso.attivo { display:flex; }
+  #avviso h2 { font-size:34px; margin-bottom:10px; }
+  #avviso p { font-size:18px; opacity:.9; }
+  #avviso button { margin-top:26px; background:#fff; color:var(--testo); padding:14px 28px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>&#9200; MaiTardi</h1>
+  <p>Parti dall'orario di arrivo: ti dice quando svegliarti e quando uscire. E puoi obbligare qualcun altro a essere puntuale.</p>
+</header>
+<main>
+  <div class="carta risultato" id="accetta" style="display:none">
+    <h3 id="accettaTitolo" style="font-size:18px"></h3>
+    <p id="accettaTesto" style="font-size:14px;color:#475569;margin-top:6px"></p>
+    <div class="due" style="margin-top:12px">
+      <div>
+        <div class="ora" id="accSveglia">--:--</div>
+        <div class="etichetta">Sveglia</div>
+      </div>
+      <div>
+        <div class="ora" id="accUscita">--:--</div>
+        <div class="etichetta">Esci di casa</div>
+      </div>
+    </div>
+    <div class="azioni" style="justify-content:center">
+      <button class="principale" id="accettoBtn" style="width:auto;padding:12px 20px">Accetto, attiva gli avvisi</button>
+      <button class="secondario" id="rifiutaBtn">No grazie</button>
+    </div>
+  </div>
+
+  <div class="carta">
+    <label for="titolo">Impegno</label>
+    <input id="titolo" type="text" placeholder="Es. Lavoro, dentista, cena da Luca">
+    <label for="arrivo">Devi essere lì entro</label>
+    <input id="arrivo" type="datetime-local">
+    <label for="luogo">Dove</label>
+    <input id="luogo" type="text" placeholder="Indirizzo o nome del posto">
+    <div class="riga">
+      <div>
+        <label for="viaggio">Viaggio (min)</label>
+        <input id="viaggio" type="number" min="0" value="30">
+      </div>
+      <div>
+        <label for="prep">Preparazione (min)</label>
+        <input id="prep" type="number" min="0" value="45">
+      </div>
+    </div>
+    <div class="riga">
+      <div>
+        <label for="buffer">Margine ritardatario (min)</label>
+        <input id="buffer" type="number" min="0" value="15">
+      </div>
+    </div>
+    <button class="principale" id="calcola">Calcola i miei orari</button>
+    <p class="nota">Il margine è il tuo ritardo medio, quello che accumuli senza accorgertene. Se non sai quant'è, lascia 15: ci pensiamo noi a ricordartelo.</p>
+  </div>
+
+  <div class="carta risultato" id="risultato" style="display:none">
+    <div class="due">
+      <div>
+        <div class="ora" id="oraSveglia">--:--</div>
+        <div class="etichetta">Sveglia</div>
+      </div>
+      <div>
+        <div class="ora" id="oraUscita">--:--</div>
+        <div class="etichetta">Esci di casa</div>
+      </div>
+    </div>
+    <div class="conto" id="conto"></div>
+    <div class="azioni">
+      <button class="secondario" id="salva">Salva e attiva avvisi</button>
+      <button class="secondario" id="ics">Aggiungi al calendario</button>
+    </div>
+  </div>
+
+
+  <div class="carta" id="sfidaCard" style="display:none">
+    <label>Il tuo nome (chi manda l'obbligo)</label>
+    <input id="mittente" type="text" placeholder="Es. Marco">
+    <button class="principale" id="creaSfida">Crea il link dell'obbligo</button>
+    <div id="sfidaLinkBox" style="display:none">
+      <label>Manda questo link a chi deve arrivare in orario</label>
+      <input id="sfidaLink" type="text" readonly>
+      <div class="azioni">
+        <button class="secondario" id="copiaSfida">Copia il link</button>
+      </div>
+      <p class="nota">Chi lo apre vede l'obbligo e sceglie se accettarlo: niente avvisi senza il suo ok.</p>
+    </div>
+  </div>
+
+  <div class="carta" id="lista" style="display:none">
+    <label>I tuoi impegni</label>
+    <div id="eventi"></div>
+  </div>
+
+  <p class="nota">MaiTardi è gratuita e i tuoi dati restano sul tuo telefono. Gli avvisi sonori funzionano con l'app aperta o installata in primo piano; per essere sicuro al 100% usa anche "Aggiungi al calendario", così suona la sveglia del telefono.</p>
+</main>
+
+<div id="avviso">
+  <h2 id="avvisoTitolo">Esci ORA</h2>
+  <p id="avvisoTesto"></p>
+  <button id="avvisoOk">Ok, sto uscendo</button>
+</div>
+
+<script>
+const fmt = d => d.toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit'});
+const $ = id => document.getElementById(id);
+let piano = null;
+let timer = null;
+let audioCtx = null;
+
+function bip(volte) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    for (let i = 0; i < volte; i++) {
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.connect(g); g.connect(audioCtx.destination);
+      o.frequency.value = 880;
+      const t = audioCtx.currentTime + i * 0.35;
+      g.gain.setValueAtTime(0.3, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+      o.start(t); o.stop(t + 0.3);
+    }
+  } catch (e) {}
+}
+
+function notifica(titolo, corpo) {
+  if (Notification.permission === 'granted') new Notification(titolo, {body: corpo});
+}
+
+function mostraAvviso(titolo, testo, bipN) {
+  $('avvisoTitolo').textContent = titolo;
+  $('avvisoTesto').textContent = testo;
+  $('avviso').classList.add('attivo');
+  bip(bipN);
+  notifica(titolo, testo);
+}
+
+$('avvisoOk').addEventListener('click', () => {
+  $('avviso').classList.remove('attivo');
+  if (audioCtx) audioCtx.suspend();
+});
+
+function programmaAvvisi(p) {
+  if (timer) clearInterval(timer);
+  const passi = [
+    {at: p.sveglia, livello: 0, titolo: 'Sveglia!', testo: 'È ora di alzarti per ' + p.titolo + '. Niente snooze.'},
+    {at: new Date(p.uscita.getTime() - 15*60000), livello: 1, titolo: 'Tra 15 minuti esci', testo: 'Dovresti essere quasi pronto per ' + p.titolo + '.'},
+    {at: p.uscita, livello: 2, titolo: 'ESCI ORA', testo: 'Se esci adesso arrivi in orario a ' + p.titolo + '.'},
+  ];
+  let ripetizioni = 0;
+  timer = setInterval(() => {
+    const adesso = new Date();
+    for (const s of passi) {
+      if (!s.fatto && adesso >= s.at) {
+        s.fatto = true;
+        mostraAvviso(s.titolo, s.testo, s.livello + 1);
+      }
+    }
+    if (passi[2].fatto) {
+      ripetizioni++;
+      if (ripetizioni % 24 === 1) { // ogni ~2 minuti dopo l'ora di uscita
+        mostraAvviso('SEI IN RITARDO', 'Sono passati altri 2 minuti. Chiudi tutto e vai: ' + p.titolo + '.', 4);
+      }
+    }
+    aggiornaConto(p);
+  }, 5000);
+}
+
+function aggiornaConto(p) {
+  const ms = p.uscita - new Date();
+  if (ms > 0) {
+    const m = Math.floor(ms / 60000);
+    $('conto').textContent = 'Esci tra ' + Math.floor(m/60) + ' h e ' + (m%60) + ' min';
+  } else {
+    $('conto').textContent = 'Dovevi uscire ' + Math.floor(-ms/60000) + ' minuti fa. Vai!';
+  }
+}
+
+$('calcola').addEventListener('click', () => {
+  const arrivo = new Date($('arrivo').value);
+  if (isNaN(arrivo)) { alert('Inserisci data e ora di arrivo.'); return; }
+  const viaggio = parseInt($('viaggio').value) || 0;
+  const prep = parseInt($('prep').value) || 0;
+  const buffer = parseInt($('buffer').value) || 0;
+  const uscita = new Date(arrivo.getTime() - (viaggio + buffer) * 60000);
+  const sveglia = new Date(uscita.getTime() - prep * 60000);
+  piano = {
+    titolo: $('titolo').value.trim() || 'Impegno',
+    luogo: $('luogo').value.trim(),
+    arrivo, uscita, sveglia
+  };
+  $('oraSveglia').textContent = fmt(sveglia);
+  $('oraUscita').textContent = fmt(uscita);
+  $('risultato').style.display = 'block';
+  $('sfidaCard').style.display = 'block';
+  aggiornaConto(piano);
+});
+
+function dataICS(d) {
+  return d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+}
+
+$('ics').addEventListener('click', () => {
+  if (!piano) return;
+  const righe = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MaiTardi//IT','BEGIN:VEVENT',
+    'UID:' + Date.now() + '@maitardi',
+    'DTSTAMP:' + dataICS(new Date()),
+    'DTSTART:' + dataICS(piano.sveglia),
+    'DTEND:' + dataICS(piano.arrivo),
+    'SUMMARY:' + piano.titolo + ' (sveglia ' + fmt(piano.sveglia) + ', esci ' + fmt(piano.uscita) + ')',
+    piano.luogo ? 'LOCATION:' + piano.luogo : '',
+    'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:Sveglia','END:VALARM',
+    'END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\r\n');
+  const blob = new Blob([righe], {type:'text/calendar'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'maitardi.ics';
+  a.click();
+});
+
+function caricaEventi() {
+  try { return JSON.parse(localStorage.getItem('maitardi_eventi')) || []; } catch (e) { return []; }
+}
+
+function disegnaEventi() {
+  const eventi = caricaEventi().filter(e => new Date(e.arrivo) > new Date());
+  const box = $('eventi');
+  box.innerHTML = '';
+  $('lista').style.display = eventi.length ? 'block' : 'none';
+  eventi.forEach((e, i) => {
+    const div = document.createElement('div');
+    div.className = 'evento';
+    const h = document.createElement('h3');
+    h.textContent = e.titolo;
+    const p1 = document.createElement('p');
+    p1.textContent = new Date(e.arrivo).toLocaleString('it-IT', {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) + (e.luogo ? ' - ' + e.luogo : '');
+    const p2 = document.createElement('p');
+    p2.textContent = 'Sveglia ' + fmt(new Date(e.sveglia)) + ' - esci ' + fmt(new Date(e.uscita));
+    const b1 = document.createElement('button');
+    b1.className = 'secondario';
+    b1.textContent = 'Riattiva avvisi';
+    b1.addEventListener('click', () => {
+      piano = {titolo: e.titolo, luogo: e.luogo, arrivo: new Date(e.arrivo), uscita: new Date(e.uscita), sveglia: new Date(e.sveglia)};
+      $('oraSveglia').textContent = fmt(piano.sveglia);
+      $('oraUscita').textContent = fmt(piano.uscita);
+      $('risultato').style.display = 'block';
+      programmaAvvisi(piano);
+      aggiornaConto(piano);
+      window.scrollTo(0, document.body.scrollHeight);
+    });
+    const b2 = document.createElement('button');
+    b2.className = 'secondario elimina';
+    b2.textContent = 'Elimina';
+    b2.addEventListener('click', () => {
+      const tutti = caricaEventi();
+      tutti.splice(i, 1);
+      localStorage.setItem('maitardi_eventi', JSON.stringify(tutti));
+      disegnaEventi();
+    });
+    div.append(h, p1, p2, b1, b2);
+    box.appendChild(div);
+  });
+}
+
+$('salva').addEventListener('click', async () => {
+  if (!piano) return;
+  if (Notification.permission === 'default') await Notification.requestPermission();
+  const eventi = caricaEventi();
+  eventi.push({titolo: piano.titolo, luogo: piano.luogo, arrivo: piano.arrivo, uscita: piano.uscita, sveglia: piano.sveglia});
+  localStorage.setItem('maitardi_eventi', JSON.stringify(eventi));
+  programmaAvvisi(piano);
+  disegnaEventi();
+  alert('Salvato! Avvisi attivi. Lascia l\'app aperta o installala: ti avviso alla sveglia, 15 minuti prima dell\'uscita e all\'ora di uscita, e insisto se sei in ritardo.');
+});
+
+
+function b64encode(str) {
+  return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function b64decode(str) {
+  str = str.replace(/-/g, '+').replace(/_/g, '/');
+  while (str.length % 4) str += '=';
+  return decodeURIComponent(escape(atob(str)));
+}
+
+$('creaSfida').addEventListener('click', () => {
+  if (!piano) return;
+  const da = $('mittente').value.trim() || 'Qualcuno che ti vuole puntuale';
+  const dati = {t: piano.titolo, l: piano.luogo, a: piano.arrivo.toISOString(), u: piano.uscita.toISOString(), s: piano.sveglia.toISOString(), da: da};
+  const link = location.origin + location.pathname + '#sfida=' + b64encode(JSON.stringify(dati));
+  $('sfidaLink').value = link;
+  $('sfidaLinkBox').style.display = 'block';
+  $('copiaSfida').textContent = 'Copia il link';
+});
+
+$('copiaSfida').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('sfidaLink').value);
+    $('copiaSfida').textContent = 'Copiato!';
+  } catch (e) {
+    $('sfidaLink').select();
+    document.execCommand('copy');
+    $('copiaSfida').textContent = 'Copiato!';
+  }
+});
+
+let sfidaInSospeso = null;
+function controllaHash() {
+  if (!location.hash.startsWith('#sfida=')) return;
+  try {
+    const d = JSON.parse(b64decode(location.hash.slice(7)));
+    sfidaInSospeso = {
+      titolo: d.t || 'Impegno',
+      luogo: d.l || '',
+      arrivo: new Date(d.a),
+      uscita: new Date(d.u),
+      sveglia: new Date(d.s),
+      da: d.da || 'Qualcuno'
+    };
+    $('accettaTitolo').textContent = sfidaInSospeso.da + ' ti obbliga ad arrivare in orario';
+    $('accettaTesto').textContent = sfidaInSospeso.titolo + (sfidaInSospeso.luogo ? ' (' + sfidaInSospeso.luogo + ')' : '') + ': devi essere lì entro ' +
+      sfidaInSospeso.arrivo.toLocaleString('it-IT', {weekday:'long', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'}) + '.';
+    $('accSveglia').textContent = fmt(sfidaInSospeso.sveglia);
+    $('accUscita').textContent = fmt(sfidaInSospeso.uscita);
+    $('accetta').style.display = 'block';
+  } catch (e) {}
+}
+
+$('accettoBtn').addEventListener('click', async () => {
+  if (!sfidaInSospeso) return;
+  if (Notification.permission === 'default') await Notification.requestPermission();
+  const eventi = caricaEventi();
+  eventi.push({titolo: sfidaInSospeso.titolo, luogo: sfidaInSospeso.luogo, arrivo: sfidaInSospeso.arrivo, uscita: sfidaInSospeso.uscita, sveglia: sfidaInSospeso.sveglia});
+  localStorage.setItem('maitardi_eventi', JSON.stringify(eventi));
+  piano = sfidaInSospeso;
+  programmaAvvisi(piano);
+  disegnaEventi();
+  $('accetta').style.display = 'none';
+  history.replaceState(null, '', location.pathname);
+  alert('Obbligo accettato! Avvisi attivi: ' + sfidaInSospeso.da + ' conta su di te.');
+});
+
+$('rifiutaBtn').addEventListener('click', () => {
+  $('accetta').style.display = 'none';
+  history.replaceState(null, '', location.pathname);
+});
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+controllaHash();
+disegnaEventi();
+</script>
+</body>
+</html>
