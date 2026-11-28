@@ -357,10 +357,16 @@ function salvaEvento(p) {
   localStorage.setItem('maitardi_eventi', JSON.stringify(eventi));
 }
 
-function messaggioStato(e, tipo) {
-  const quando = fmtData(new Date(e.arrivo));
-  if (tipo === 'uscita') return 'Sto uscendo! Arrivo a "' + e.titolo + '" entro le ' + fmt(new Date(e.arrivo)) + '. (MaiTardi)';
-  return 'Sono arrivata/o puntuale a "' + e.titolo + '"! (MaiTardi)';
+function messaggioPartenza(e) {
+  const v = e.viaggio || 0;
+  const eta = v ? new Date(Date.now() + v * 60000) : new Date(e.arrivo);
+  return 'Sono partito/a! Dovrei arrivare a "' + e.titolo + '"' + (e.luogo ? ' (' + e.luogo + ')' : '') +
+    ' intorno alle ' + fmt(eta) + '. (MaiTardi)';
+}
+
+function messaggioArrivo(e) {
+  return 'Sono arrivato/a a "' + e.titolo + '"' + (e.luogo ? ' (' + e.luogo + ')' : '') +
+    ' alle ' + fmt(new Date()) + '. (MaiTardi)';
 }
 
 function disegnaEventi() {
@@ -389,13 +395,13 @@ function disegnaEventi() {
     div.append(h, p1, p2, b1);
     if (e.da) {
       const bU = document.createElement('button');
-      bU.className = 'secondario';
-      bU.textContent = 'Scrivi a ' + e.da + ': sto uscendo';
-      bU.addEventListener('click', () => copia(messaggioStato(e, 'uscita'), bU));
+      bU.className = 'secondario verde';
+      bU.textContent = 'Sono partito/a: manda l\'orario di arrivo a ' + e.da;
+      bU.addEventListener('click', () => mandaSuWhatsApp(messaggioPartenza(e)));
       const bA = document.createElement('button');
-      bA.className = 'secondario';
-      bA.textContent = 'Scrivi a ' + e.da + ': sono arrivata/o';
-      bA.addEventListener('click', () => copia(messaggioStato(e, 'arrivo'), bA));
+      bA.className = 'secondario verde';
+      bA.textContent = 'Sono arrivato/a: avvisa ' + e.da;
+      bA.addEventListener('click', () => mandaSuWhatsApp(messaggioArrivo(e)));
       div.append(bU, bA);
     }
     const b2 = document.createElement('button');
