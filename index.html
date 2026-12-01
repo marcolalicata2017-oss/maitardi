@@ -194,6 +194,17 @@
     <div id="eventi"></div>
   </div>
 
+  <div class="carta" id="pushCard">
+    <h3>Avvisi affidabili</h3>
+    <p class="nota" style="margin-top:6px">Suonano anche con l'app chiusa, come una sveglia vera. Serve il codice avvisi (te lo d&agrave; chi ti ha installato l'app) e il permesso notifiche.</p>
+    <div id="pushSetup">
+      <label for="pushCodice">Codice avvisi</label>
+      <input id="pushCodice" type="text" placeholder="Incolla qui il codice" autocomplete="off">
+    </div>
+    <button class="principale" id="pushBtn">Attiva gli avvisi affidabili</button>
+    <p class="nota" id="pushStato"></p>
+  </div>
+
   <p class="nota">SharpMeet è gratuita e non c'è nessun server: i tuoi impegni restano sul tuo telefono. Il link dell'obbligo invece contiene volutamente i dettagli dell'evento (impegno, luogo di ritrovo e orari), così chi lo riceve li vede subito: mandalo solo a chi vuoi che li legga.</p>
   <p class="nota">Gli avvisi sono best effort: funzionano con l'app aperta e attiva e non sono una sveglia garantita. Per gli impegni importanti imposta anche la sveglia normale del telefono all'orario che ti mostriamo. "Aggiungi al calendario" è un'opzione in più, non una garanzia.</p>
 </main>
@@ -433,6 +444,7 @@ function disegnaEventi() {
       tutti.splice(i, 1);
       localStorage.setItem('maitardi_eventi', JSON.stringify(tutti));
       disegnaEventi();
+      pubblicaStatoPush();
     });
     div.appendChild(b2);
     box.appendChild(div);
@@ -443,6 +455,7 @@ $('salva').addEventListener('click', async () => {
   if (!piano) return;
   await chiediPermessoNotifiche();
   salvaEvento(piano);
+  pubblicaStatoPush();
   programmaAvvisi(piano);
   disegnaEventi();
   alert("Salvato! Gli avvisi funzionano con l'app aperta: ti avviso alla sveglia, 15 minuti prima dell'uscita e all'ora di uscita, e insisto se sei in ritardo. Non sono una sveglia garantita: per sicurezza imposta anche la sveglia del telefono.");
@@ -606,6 +619,67 @@ window.addEventListener('hashchange', () => {
 
 controllaHash();
 disegnaEventi();
+
+/* --- Avvisi affidabili (web push via server gratuito) --- */
+const VAPID_PUBLIC = 'BFgNtOdPGSbi1_kYgJY8GbqaIduIX53c-BumIisR2ywnb426dJgDOi5Ux50trUQT8KBFVg_7ooGKQQHbZ9Q5kmw';
+function urlB64ToUint8Array(b64) {
+  const pad = '='.repeat((4 - b64.length % 4) % 4);
+  const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+}
+function deviceId() {
+  let id = localStorage.getItem('sharpmeet_device');
+  if (!id) { id = 'd-' + Math.random().toString(36).slice(2, 12); localStorage.setItem('sharpmeet_device', id); }
+  return id;
+}
+function pushTopic() { return localStorage.getItem('sharpmeet_topic') || ''; }
+async function pubblica(msg) {
+  const t = pushTopic();
+  if (!t) return;
+  try { await fetch('https://ntfy.sh/' + t, {method: 'POST', body: JSON.stringify(msg)}); } catch (e) {}
+}
+async function pubblicaStatoPush() {
+  if (!pushTopic() || !('serviceWorker' in navigator)) return;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    if (!sub) return;
+    await pubblica({type: 'sub', device: deviceId(), sub: sub.toJSON(), at: new Date().toISOString()});
+    const eventi = caricaEventi().filter(e => new Date(e.arrivo) > new Date());
+    const plans = eventi.map(e => ({id: deviceId() + '-' + b64encode(e.titolo + '|' + e.arrivo).slice(0, 12), titolo: e.titolo, sveglia: new Date(e.sveglia).toISOString(), uscita: new Date(e.uscita).toISOString()}));
+    await pubblica({type: 'plans', device: deviceId(), plans, at: new Date().toISOString()});
+  } catch (e) {}
+}
+function aggiornaUiPush(attivo, testo) {
+  $('pushStato').textContent = testo || '';
+  if (attivo) { $('pushSetup').style.display = 'none'; $('pushBtn').textContent = 'Avvisi affidabili attivi'; $('pushBtn').disabled = true; }
+}
+$('pushBtn').addEventListener('click', async () => {
+  const codice = $('pushCodice').value.trim();
+  if (codice) localStorage.setItem('sharpmeet_topic', codice);
+  if (!pushTopic()) { $('pushStato').textContent = 'Inserisci il codice avvisi.'; return; }
+  if (!notificheDisponibili()) { $('pushStato').textContent = 'Questo browser non supporta le notifiche.'; return; }
+  let perm;
+  try { perm = await Notification.requestPermission(); } catch (e) { perm = 'default'; }
+  if (perm !== 'granted') { $('pushStato').textContent = 'Permesso notifiche negato: abilita le notifiche per questo sito e riprova.'; return; }
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(VAPID_PUBLIC)});
+    await pubblicaStatoPush();
+    aggiornaUiPush(true, 'Attivi su questo dispositivo: gli avvisi suonano anche ad app chiusa.');
+  } catch (e) {
+    $('pushStato').textContent = 'Attivazione non riuscita: ' + e.message;
+  }
+});
+(async () => {
+  if (!pushTopic() || !('serviceWorker' in navigator)) return;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    if (sub) { aggiornaUiPush(true, 'Attivi su questo dispositivo.'); pubblicaStatoPush(); }
+  } catch (e) {}
+})();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
