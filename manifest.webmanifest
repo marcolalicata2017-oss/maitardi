@@ -1,11 +1,11 @@
 {
-  "name": "MaiTardi - l'app per i ritardatari",
-  "short_name": "MaiTardi",
-  "description": "Parti dall'orario di arrivo: MaiTardi ti dice quando svegliarti e quando uscire, e insiste finché non esci.",
+  "name": "SharpMeet - l'app per i ritardatari",
+  "short_name": "SharpMeet",
+  "description": "Parti dall'orario di arrivo: SharpMeet ti dice quando svegliarti e quando uscire, e insiste finché non esci.",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#f1f5f9",
-  "theme_color": "#1d4ed8",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
   "lang": "it",
   "icons": [
     {"src": "icona-192.png", "sizes": "192x192", "type": "image/png"},
