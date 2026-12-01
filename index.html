@@ -3,50 +3,57 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1d4ed8">
-<title>MaiTardi - l'app per i ritardatari</title>
+<meta name="theme-color" content="#0b1120">
+<title>SharpMeet - l'app per i ritardatari</title>
 <link rel="manifest" href="manifest.webmanifest">
 <style>
-  :root { --blu:#1d4ed8; --blu-scuro:#1e3a8a; --sfondo:#f1f5f9; --carta:#ffffff; --testo:#0f172a; }
+  :root { --accento:#f59e0b; --accento-chiaro:#fbbf24; --blu:#fbbf24; --blu-scuro:#f59e0b; --sfondo:#0b1120; --carta:#111a2e; --carta2:#1a2438; --testo:#f1f5f9; --muto:#94a3b8; --bordo:#22304a; color-scheme:dark; }
   * { box-sizing:border-box; margin:0; padding:0; }
   body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--sfondo); color:var(--testo); min-height:100vh; }
-  header { background:var(--blu); color:#fff; padding:20px 16px; text-align:center; }
-  header h1 { font-size:26px; }
-  header p { font-size:14px; opacity:.9; margin-top:4px; }
+  header { background:var(--sfondo); border-bottom:1px solid var(--bordo); padding:18px 16px 16px; text-align:center; }
+  header .brandrow { display:flex; align-items:center; justify-content:center; gap:10px; }
+  header .logo { width:30px; height:30px; }
+  header h1 { font-size:22px; font-weight:800; letter-spacing:-.3px; }
+  header h1 span { color:var(--accento); }
+  header p { font-size:13px; color:var(--muto); margin-top:6px; }
   main { max-width:520px; margin:0 auto; padding:16px; }
-  .carta { background:var(--carta); border-radius:14px; padding:18px; box-shadow:0 1px 4px rgba(15,23,42,.12); margin-bottom:16px; }
+  .carta { background:var(--carta); border:1px solid var(--bordo); border-radius:16px; padding:18px; margin-bottom:16px; }
   .carta h3 { font-size:18px; }
-  label { display:block; font-size:13px; font-weight:600; margin:12px 0 4px; }
-  input, select { width:100%; padding:11px; border:1px solid #cbd5e1; border-radius:9px; font-size:16px; background:#fff; }
+  label { display:block; font-size:13px; font-weight:600; margin:12px 0 4px; color:#cbd5e1; }
+  input, select { width:100%; padding:11px; border:1px solid #334155; border-radius:9px; font-size:16px; background:#0f172a; color:var(--testo); }
   .riga { display:flex; gap:10px; }
   .riga > div { flex:1; }
   button { cursor:pointer; border:none; border-radius:10px; font-size:16px; font-weight:700; }
-  .principale { width:100%; background:var(--blu); color:#fff; padding:14px; margin-top:16px; }
-  .secondario { background:#e2e8f0; color:var(--testo); padding:10px 14px; font-size:14px; }
-  .verde { background:#16a34a; color:#fff; }
+  .principale { width:100%; background:#22c55e; color:#052e12; padding:14px; margin-top:16px; }
+  .secondario { background:#1e293b; color:#e2e8f0; padding:10px 14px; font-size:14px; }
+  .verde { background:#22c55e; color:#052e12; }
   .risultato { text-align:center; }
-  .risultato .ora { font-size:40px; font-weight:800; color:var(--blu); }
-  .risultato .etichetta { font-size:13px; color:#64748b; margin-top:2px; }
+  .risultato .ora { font-size:40px; font-weight:800; color:var(--accento-chiaro); }
+  .risultato .etichetta { font-size:13px; color:var(--muto); margin-top:2px; text-transform:uppercase; letter-spacing:.6px; font-weight:700; }
   .due { display:flex; gap:10px; }
-  .due > div { flex:1; background:#eff6ff; border-radius:10px; padding:12px; }
-  .conto { font-size:15px; font-weight:700; margin-top:12px; color:var(--blu-scuro); }
+  .due > div { flex:1; background:var(--carta2); border-radius:12px; padding:12px; }
+  .conto { font-size:15px; font-weight:700; margin-top:12px; color:var(--accento-chiaro); }
   .azioni { display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
-  .evento { border-left:4px solid var(--blu); padding:10px 12px; margin-top:10px; background:#f8fafc; border-radius:8px; }
+  .evento { border-left:4px solid var(--accento); padding:10px 12px; margin-top:10px; background:#0f172a; border-radius:8px; }
   .evento h3 { font-size:15px; }
-  .evento p { font-size:13px; color:#475569; margin-top:2px; }
+  .evento p { font-size:13px; color:var(--muto); margin-top:2px; }
   .evento button { margin-top:8px; margin-right:8px; }
-  .elimina { background:#fee2e2; color:#b91c1c; }
-  .nota { font-size:12px; color:#64748b; margin-top:10px; line-height:1.5; }
-  #avviso { display:none; position:fixed; inset:0; background:rgba(15,23,42,.94); color:#fff; z-index:50; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; }
+  .elimina { background:#3b1a1a; color:#fca5a5; }
+  .nota { font-size:12px; color:var(--muto); margin-top:10px; line-height:1.5; }
+  a { color:var(--accento-chiaro); }
+  #avviso { display:none; position:fixed; inset:0; background:rgba(11,17,32,.96); color:#fff; z-index:50; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; }
   #avviso.attivo { display:flex; }
-  #avviso h2 { font-size:34px; margin-bottom:10px; }
+  #avviso h2 { font-size:34px; margin-bottom:10px; color:var(--accento-chiaro); }
   #avviso p { font-size:18px; opacity:.9; }
-  #avviso button { margin-top:26px; background:#fff; color:var(--testo); padding:14px 28px; }
+  #avviso button { margin-top:26px; background:#fff; color:#0f172a; padding:14px 28px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>&#9200; MaiTardi</h1>
+  <div class="brandrow">
+    <svg class="logo" viewBox="0 0 140 140" aria-hidden="true"><rect width="140" height="140" rx="32" fill="#1a2438"/><polygon points="86,26 50,70 65,70 52,114 90,66 74,66" fill="#f59e0b"/></svg>
+    <h1>Sharp<span>Meet</span></h1>
+  </div>
   <p>Parti dall'orario di arrivo: ti dice quando svegliarti e quando uscire. E puoi obbligare qualcun altro a essere puntuale.</p>
 </header>
 <main>
@@ -186,7 +193,7 @@
     <div id="eventi"></div>
   </div>
 
-  <p class="nota">MaiTardi è gratuita e non c'è nessun server: i tuoi impegni restano sul tuo telefono. Il link dell'obbligo invece contiene volutamente i dettagli dell'evento (impegno, luogo di ritrovo e orari), così chi lo riceve li vede subito: mandalo solo a chi vuoi che li legga.</p>
+  <p class="nota">SharpMeet è gratuita e non c'è nessun server: i tuoi impegni restano sul tuo telefono. Il link dell'obbligo invece contiene volutamente i dettagli dell'evento (impegno, luogo di ritrovo e orari), così chi lo riceve li vede subito: mandalo solo a chi vuoi che li legga.</p>
   <p class="nota">Gli avvisi sono best effort: funzionano con l'app aperta e attiva e non sono una sveglia garantita. Per gli impegni importanti imposta anche la sveglia normale del telefono all'orario che ti mostriamo. "Aggiungi al calendario" è un'opzione in più, non una garanzia.</p>
 </main>
 
@@ -344,7 +351,7 @@ function dataICS(d) {
 
 $('ics').addEventListener('click', () => {
   if (!piano) return;
-  const righe = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MaiTardi//IT','BEGIN:VEVENT',
+  const righe = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//SharpMeet//IT','BEGIN:VEVENT',
     'UID:' + Date.now() + '@maitardi',
     'DTSTAMP:' + dataICS(new Date()),
     'DTSTART:' + dataICS(piano.sveglia),
@@ -374,12 +381,12 @@ function messaggioPartenza(e) {
   const v = e.viaggio || 0;
   const eta = v ? new Date(Date.now() + v * 60000) : new Date(e.arrivo);
   return 'Sono partito/a! Dovrei arrivare a "' + e.titolo + '"' + (e.luogo ? ' (' + e.luogo + ')' : '') +
-    ' intorno alle ' + fmt(eta) + '. (MaiTardi)';
+    ' intorno alle ' + fmt(eta) + '. (SharpMeet)';
 }
 
 function messaggioArrivo(e) {
   return 'Sono arrivato/a a "' + e.titolo + '"' + (e.luogo ? ' (' + e.luogo + ')' : '') +
-    ' alle ' + fmt(new Date()) + '. (MaiTardi)';
+    ' alle ' + fmt(new Date()) + '. (SharpMeet)';
 }
 
 function disegnaEventi() {
