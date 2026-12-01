@@ -1,5 +1,5 @@
-const CACHE = 'sharpmeet-v1';
-const FILE = ['.', 'index.html', 'manifest.webmanifest', 'icona-192.png', 'icona-512.png'];
+const CACHE = 'sharpmeet-v2';
+const FILE = ['.', 'index.html', 'manifest.webmanifest', 'icona.svg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILE)));
   self.skipWaiting();
