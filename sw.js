@@ -1,4 +1,4 @@
-const CACHE = 'maitardi-v2';
+const CACHE = 'sharpmeet-v1';
 const FILE = ['.', 'index.html', 'manifest.webmanifest', 'icona-192.png', 'icona-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILE)));
